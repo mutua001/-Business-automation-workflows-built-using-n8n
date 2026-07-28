@@ -1,0 +1,139 @@
+## 🚀 Workflow 2 – CRM Lead Synchronization
+
+Automatically synchronizes lead information between web forms, CRM systems, and internal databases to ensure customer records remain accurate and up to date.
+
+### 🛠️ Technologies
+- n8n
+- REST APIs
+- PostgreSQL
+- Slack
+
+### 💼 Business Value
+- Eliminates duplicate lead entries across multiple systems.
+- Synchronizes customer information in real time.
+- Ensures sales teams always have access to the latest lead data.
+- Reduces manual data entry and human error.
+- Improves collaboration through automated Slack notifications.
+
+### 📌 Workflow Overview
+
+```text
+Web Form
+    │
+    ▼
+Receive Lead
+    │
+    ▼
+Validate Lead Data
+    │
+    ▼
+Check CRM for Existing Lead
+    │
+ ┌──┴───────────────┐
+ │                  │
+ ▼                  ▼
+Update Lead     Create New Lead
+ │                  │
+ └──────┬───────────┘
+        ▼
+Sync to PostgreSQL
+        │
+        ▼
+Notify Sales Team via Slack
+        │
+        ▼
+Workflow Complete
+```
+
+### 📷 Workflow Screenshot
+
+![CRM Lead Synchronization](crm-lead-synchronization.png)
+{
+  "name": "CRM Lead Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "crm-sync",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "id": "webhook-2",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "url": "https://api.crm-example.com/v1/leads",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300],
+      "id": "http-1",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO leads (name, phone, source) VALUES ($1, $2, $3)",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.5,
+      "position": [680, 300],
+      "id": "postgres-1",
+      "name": "PostgreSQL"
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": "#sales-leads",
+        "text": "New lead synchronized successfully from web form!"
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 1.2,
+      "position": [900, 300],
+      "id": "slack-1",
+      "name": "Slack"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "PostgreSQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PostgreSQL": {
+      "main": [
+        [
+          {
+            "node": "Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
